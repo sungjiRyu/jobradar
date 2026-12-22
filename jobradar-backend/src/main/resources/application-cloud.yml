@@ -1,15 +1,18 @@
-# prod,cloud: Render와 GitHub Actions에서 공유하는 Aiven 연결 설정
+# prod,cloud: Render와 배치 실행에서 공유하는 Aiven 연결 설정
+# Aiven for MySQL 무료 플랜 종료(2026-12-21)로 Aiven for PostgreSQL 무료 플랜으로 이전
 spring:
   datasource:
-    url: jdbc:mysql://${DB_HOST}:${DB_PORT:10494}/${DB_NAME:defaultdb}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&sslMode=VERIFY_IDENTITY
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME:defaultdb}?sslmode=verify-full&sslrootcert=${DB_CA_CERT_PATH}
+    driver-class-name: org.postgresql.Driver
     hikari:
+      # Aiven PostgreSQL 무료 플랜 max_connections = 20
       maximum-pool-size: 5
       minimum-idle: 1
-      data-source-properties:
-        trustCertificateKeyStoreUrl: file:${DB_TRUSTSTORE_PATH:/tmp/jobradar-mysql-truststore.p12}
-        trustCertificateKeyStoreType: PKCS12
-        trustCertificateKeyStorePassword: changeit
-        fallbackToSystemTrustStore: false
+  # 빈 DB에서도 바로 뜨도록 테이블·인덱스를 IF NOT EXISTS로 만든 뒤 ddl-auto=validate로 검증
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema-postgresql.sql
   data:
     redis:
       username: ${REDIS_USERNAME:default}
